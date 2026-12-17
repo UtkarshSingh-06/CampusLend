@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Build output and coverage
+dist/
+build/
+coverage/
+.vite/
+
+# Local uploads (development image storage)
+server/uploads/
+
+# Editor, tooling, and OS files
+.tools/
+.cursor/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+*.swp
