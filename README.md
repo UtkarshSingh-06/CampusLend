@@ -147,6 +147,8 @@ npm run install:all
 
 `install:all` installs the API and the client. From the repo root, `npm install` also installs `concurrently` so `npm run dev` can start both processes.
 
+If your npm version skips dependency install scripts, Vite and the in-memory test database will not be ready until those scripts run. From `client/` run `node node_modules/esbuild/install.js`. From `server/` run `node node_modules/mongodb-memory-server/postinstall.js`.
+
 2. Configure the API. Copy the example env file and set a long random `JWT_SECRET`. Set `MONGODB_URI` only when you are using a real MongoDB replica set.
 
 ```bash
