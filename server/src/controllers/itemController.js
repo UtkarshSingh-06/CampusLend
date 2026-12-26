@@ -2,12 +2,18 @@ import * as itemService from '../services/itemService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export async function create(req, res) {
-  const item = await itemService.createItem(req.user._id, req.body);
+  const item = await itemService.createItem(req.user._id, req.body, req.organization?._id);
   sendSuccess(res, item, 201);
 }
 
 export async function getOne(req, res) {
-  const item = await itemService.getItemById(req.params.id);
+  const { ensureDefaultOrganization } = await import('../services/tenantService.js');
+  const organizationId = req.organization?._id || (await ensureDefaultOrganization())._id;
+  const item = await itemService.getItemById(
+    req.params.id,
+    req.user?._id || null,
+    organizationId,
+  );
   sendSuccess(res, item);
 }
 
@@ -22,7 +28,9 @@ export async function remove(req, res) {
 }
 
 export async function list(req, res) {
-  const { q, category, condition, availableOnly, page, limit } = req.query;
+  const { q, category, condition, availableOnly, page, limit, sort } = req.query;
+  const { ensureDefaultOrganization } = await import('../services/tenantService.js');
+  const organizationId = req.organization?._id || (await ensureDefaultOrganization())._id;
   const result = await itemService.listItems({
     q,
     category,
@@ -30,6 +38,8 @@ export async function list(req, res) {
     availableOnly: availableOnly === 'true',
     page: Number(page) || 1,
     limit: Number(limit) || 12,
+    organizationId,
+    sort,
   });
   sendSuccess(res, result.items, 200, {
     total: result.total,

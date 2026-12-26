@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { getErrorMessage } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -12,6 +12,7 @@ import PageHeader from '../components/PageHeader.jsx';
 
 export default function ItemDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const toast = useToast();
   const [item, setItem] = useState(null);
@@ -49,6 +50,44 @@ export default function ItemDetailPage() {
     }
   };
 
+  const saveListing = async () => {
+    try {
+      await api.post(`/saved-items/${id}`);
+      toast.success('Listing saved.');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  const messageOwner = async () => {
+    try {
+      const { data } = await api.post('/conversations', {
+        participantId: item.owner._id,
+        itemId: item._id,
+      });
+      await api.post(`/conversations/${data.data._id}/messages`, {
+        body: message || 'Hi, is this item available?',
+      });
+      toast.success('Message sent.');
+      navigate(`/messages?c=${data.data._id}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  const reportListing = async () => {
+    try {
+      await api.post('/reports', {
+        targetType: 'item',
+        targetId: item._id,
+        reason: 'Reported from item details',
+      });
+      toast.success('Report submitted.');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
   if (loading) return <ItemGridSkeleton count={1} />;
   if (error || !item) {
     return (
@@ -79,9 +118,19 @@ export default function ItemDetailPage() {
         <ItemArt category={item.category} title={item.title} imageUrl={item.imageUrl} />
         <div>
           <p className="muted">
-            {item.category} · {item.condition} · Owner: {item.owner?.name}
+            {item.category} · {item.condition} · Owner:{' '}
+            {item.owner?._id ? <Link to={`/users/${item.owner._id}`}>{item.owner.name}</Link> : item.owner?.name}
           </p>
           <StatusBadge status={status} animateKey={status} />
+          {(item.depositAmount || item.rentalFee) ? (
+            <p className="muted">
+              {item.depositAmount ? `Deposit $${Number(item.depositAmount).toFixed(2)}` : 'No deposit'}
+              {' · '}
+              {item.rentalFee ? `Rental fee $${Number(item.rentalFee).toFixed(2)}` : 'No rental fee'}
+            </p>
+          ) : (
+            <p className="muted">Free loan — no deposit or rental fee.</p>
+          )}
           <p className="item-description" style={{ marginTop: '1rem' }}>
             {item.description}
           </p>
@@ -108,6 +157,19 @@ export default function ItemDetailPage() {
                 onClick={requestBorrow}
               >
                 {submitting ? 'Sending…' : 'Request item'}
+              </button>
+            </div>
+          ) : null}
+          {isAuthenticated && !isOwner ? (
+            <div className="loan-actions" style={{ marginTop: '1rem' }}>
+              <button type="button" className="btn alt small" onClick={saveListing}>
+                Save listing
+              </button>
+              <button type="button" className="btn alt small" onClick={messageOwner}>
+                Message owner
+              </button>
+              <button type="button" className="btn alt small" onClick={reportListing}>
+                Report listing
               </button>
             </div>
           ) : null}

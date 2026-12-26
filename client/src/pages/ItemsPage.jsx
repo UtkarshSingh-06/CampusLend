@@ -7,11 +7,19 @@ import EmptyState from '../components/EmptyState.jsx';
 import { ItemGridSkeleton } from '../components/Skeleton.jsx';
 
 const CATEGORIES = ['', 'textbook', 'electronics', 'tools', 'lab', 'camera', 'other'];
+const CONDITIONS = ['', 'new', 'good', 'fair', 'worn'];
 
 export default function ItemsPage() {
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState({ page: 1, pages: 1 });
-  const [filters, setFilters] = useState({ q: '', category: '', availableOnly: false, page: 1 });
+  const [filters, setFilters] = useState({
+    q: '',
+    category: '',
+    condition: '',
+    sort: 'newest',
+    availableOnly: false,
+    page: 1,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -24,6 +32,8 @@ export default function ItemsPage() {
         const params = { page: filters.page, limit: 12 };
         if (filters.q) params.q = filters.q;
         if (filters.category) params.category = filters.category;
+        if (filters.condition) params.condition = filters.condition;
+        if (filters.sort) params.sort = filters.sort;
         if (filters.availableOnly) params.availableOnly = 'true';
         const { data } = await api.get('/items', { params });
         if (!cancelled) {
@@ -70,6 +80,30 @@ export default function ItemsPage() {
                 {c}
               </option>
             ))}
+          </select>
+        </FormLabel>
+        <FormLabel label="Condition" htmlFor="condition">
+          <select
+            id="condition"
+            value={filters.condition}
+            onChange={(e) => setFilters({ ...filters, condition: e.target.value, page: 1 })}
+          >
+            <option value="">Any condition</option>
+            {CONDITIONS.filter(Boolean).map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </FormLabel>
+        <FormLabel label="Sort" htmlFor="sort">
+          <select
+            id="sort"
+            value={filters.sort}
+            onChange={(e) => setFilters({ ...filters, sort: e.target.value, page: 1 })}
+          >
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
           </select>
         </FormLabel>
         <label className="checkbox-label">

@@ -29,9 +29,11 @@ async function main() {
   const { connectDB } = await import('../src/config/db.js');
   const { createApp } = await import('../src/app.js');
   const { Loan } = await import('../src/models/Loan.js');
+  const { User } = await import('../src/models/User.js');
 
   await connectDB(process.env.MONGODB_URI);
   await Loan.syncIndexes();
+  await User.syncIndexes();
 
   if (process.env.SEED_ON_START !== 'false') {
     const { seedDatabase, purgePlaceholderImages } = await import('./seed.js');

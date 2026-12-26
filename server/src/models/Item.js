@@ -5,6 +5,8 @@ import { sanitizeImageUrl } from '../utils/itemImage.js';
 const itemSchema = new mongoose.Schema(
   {
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    organization: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', index: true },
+    imageUrls: [{ type: String, trim: true }],
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, required: true, trim: true, maxlength: 2000 },
     category: { type: String, enum: ITEM_CATEGORIES, required: true },
@@ -14,6 +16,8 @@ const itemSchema = new mongoose.Schema(
     isListed: { type: Boolean, default: true },
     /** System-managed; false while an approved/borrowed loan is active */
     isAvailable: { type: Boolean, default: true },
+    depositCents: { type: Number, default: 0, min: 0 },
+    rentalFeeCents: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true },
 );
@@ -28,6 +32,14 @@ itemSchema.virtual('availabilityStatus').get(function availabilityStatus() {
   if (!this.isListed) return 'unlisted';
   if (!this.isAvailable) return 'on_loan';
   return 'available';
+});
+
+itemSchema.virtual('depositAmount').get(function depositAmount() {
+  return (this.depositCents || 0) / 100;
+});
+
+itemSchema.virtual('rentalFee').get(function rentalFee() {
+  return (this.rentalFeeCents || 0) / 100;
 });
 
 function jsonTransform(_doc, ret) {

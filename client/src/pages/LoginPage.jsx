@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getErrorMessage } from '../api/client.js';
@@ -6,10 +6,11 @@ import { useToast } from '../context/ToastContext.jsx';
 import FormField from '../components/FormField.jsx';
 import ErrorBanner from '../components/ErrorBanner.jsx';
 import PageHeader from '../components/PageHeader.jsx';
-import { validateEmail, validatePassword } from '../utils/validation.js';
+import { validateEmail, validateLoginPassword } from '../utils/validation.js';
+import GoogleSignInButton from '../components/GoogleSignInButton.jsx';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,19 +20,44 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const finishLogin = useCallback(
+    (user) => {
+      toast.success('Welcome back.');
+      const dest = location.state?.from || '/dashboard';
+      navigate(user?.emailVerified === false ? '/verify-email' : dest, { replace: true });
+    },
+    [location.state, navigate, toast],
+  );
+
+  const handleGoogle = useCallback(
+    async (credential) => {
+      setError('');
+      setSubmitting(true);
+      try {
+        const user = await loginWithGoogle(credential);
+        finishLogin(user);
+      } catch (err) {
+        const msg = getErrorMessage(err);
+        setError(msg);
+        toast.error('Could not log in with Google.');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [finishLogin, loginWithGoogle, toast],
+  );
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const next = { email: validateEmail(email), password: validatePassword(password) };
+    const next = { email: validateEmail(email), password: validateLoginPassword(password) };
     setFieldErrors(next);
     if (next.email || next.password) return;
 
     setError('');
     setSubmitting(true);
     try {
-      await login(email, password);
-      toast.success('Welcome back.');
-      const dest = location.state?.from || '/dashboard';
-      navigate(dest, { replace: true });
+      const user = await login(email, password);
+      finishLogin(user);
     } catch (err) {
       const msg = getErrorMessage(err);
       setError(msg);
@@ -46,8 +72,9 @@ export default function LoginPage() {
       <PageHeader title="Log in" subtitle="Access your listings, requests, and dashboard." />
       <ErrorBanner
         message={error}
-        hint={error ? 'Reset your password offline if you forgot it, then try again.' : null}
+        hint={error ? 'Use Forgot password if you cannot remember your credentials.' : null}
       />
+      <GoogleSignInButton onCredential={handleGoogle} disabled={submitting} />
       <form onSubmit={handleSubmit} noValidate>
         <FormField id="email" label="Email" error={fieldErrors.email} required>
           <input
@@ -76,6 +103,8 @@ export default function LoginPage() {
       </form>
       <p className="muted" style={{ marginTop: '1rem' }}>
         No account? <Link to="/register">Sign up</Link>
+        {' · '}
+        <Link to="/forgot-password">Forgot password</Link>
       </p>
     </section>
   );

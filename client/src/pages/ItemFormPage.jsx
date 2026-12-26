@@ -16,6 +16,8 @@ const empty = {
   category: 'textbook',
   condition: 'good',
   imageUrl: '',
+  depositAmount: '',
+  rentalFee: '',
 };
 
 export default function ItemFormPage() {
@@ -48,6 +50,8 @@ export default function ItemFormPage() {
           category: item.category,
           condition: item.condition,
           imageUrl: item.imageUrl || '',
+          depositAmount: item.depositAmount ?? '',
+          rentalFee: item.rentalFee ?? '',
         });
       } catch (err) {
         if (!cancelled) setError(getErrorMessage(err));
@@ -75,6 +79,8 @@ export default function ItemFormPage() {
     try {
       const body = { ...form };
       if (!body.imageUrl?.trim()) body.imageUrl = '';
+      body.depositAmount = body.depositAmount === '' ? 0 : Number(body.depositAmount);
+      body.rentalFee = body.rentalFee === '' ? 0 : Number(body.rentalFee);
       if (isEdit) {
         const { data } = await api.patch(`/items/${editId}`, body);
         toast.success('Listing updated.');
@@ -163,6 +169,36 @@ export default function ItemFormPage() {
                 </option>
               ))}
             </select>
+          </FormField>
+          <FormField
+            id="depositAmount"
+            label="Refundable deposit (USD)"
+            hint="Held until the item is returned. Leave blank for no deposit."
+          >
+            <input
+              id="depositAmount"
+              type="number"
+              min="0"
+              max="500"
+              step="0.01"
+              value={form.depositAmount}
+              onChange={(e) => setForm({ ...form, depositAmount: e.target.value })}
+            />
+          </FormField>
+          <FormField
+            id="rentalFee"
+            label="Rental fee (USD)"
+            hint="Optional fee kept by the lender after a completed loan."
+          >
+            <input
+              id="rentalFee"
+              type="number"
+              min="0"
+              max="500"
+              step="0.01"
+              value={form.rentalFee}
+              onChange={(e) => setForm({ ...form, rentalFee: e.target.value })}
+            />
           </FormField>
           <FormField id="condition" label="Condition">
             <select

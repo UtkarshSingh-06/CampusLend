@@ -7,7 +7,16 @@ const mockLogin = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock('../context/AuthContext.jsx', () => ({
-  useAuth: () => ({ login: mockLogin }),
+  useAuth: () => ({ login: mockLogin, loginWithGoogle: vi.fn() }),
+}));
+
+vi.mock('../api/client.js', () => ({
+  default: {
+    get: vi.fn().mockResolvedValue({
+      data: { data: { google: { enabled: false, clientId: null } } },
+    }),
+  },
+  getErrorMessage: (err) => err.message,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -23,6 +32,17 @@ describe('LoginPage', () => {
   beforeEach(() => {
     mockLogin.mockReset();
     mockNavigate.mockReset();
+  });
+
+  it('keeps email login and explains when Google is not configured', async () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/no Google client ID yet/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
   it('shows inline validation for empty submit', async () => {

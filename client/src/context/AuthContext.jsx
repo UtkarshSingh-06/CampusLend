@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api/client.js';
 
 const AuthContext = createContext(null);
@@ -8,13 +8,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const loadUser = async () => {
-    const token = localStorage.getItem('campuslend_token');
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
     try {
+      if (!localStorage.getItem('campuslend_token')) {
+        const refreshed = await api.post('/auth/refresh');
+        localStorage.setItem('campuslend_token', refreshed.data.data.token);
+      }
       const { data } = await api.get('/auth/me');
       setUser(data.data.user);
     } catch {
@@ -41,6 +39,13 @@ export function AuthProvider({ children }) {
     return data.data.user;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const { data } = await api.post('/auth/google', { credential });
+    localStorage.setItem('campuslend_token', data.data.token);
+    setUser(data.data.user);
+    return data.data.user;
+  };
+
   const register = async (name, email, password) => {
     const { data } = await api.post('/auth/register', { name, email, password });
     localStorage.setItem('campuslend_token', data.data.token);
@@ -58,9 +63,24 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const refreshUser = useCallback(async () => {
+    const { data } = await api.get('/auth/me');
+    setUser(data.data.user);
+    return data.data.user;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, isAuthenticated: !!user }),
-    [user, loading],
+    () => ({
+      user,
+      loading,
+      login,
+      loginWithGoogle,
+      register,
+      logout,
+      refreshUser,
+      isAuthenticated: !!user,
+    }),
+    [user, loading, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

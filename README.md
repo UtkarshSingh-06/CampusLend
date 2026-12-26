@@ -10,7 +10,7 @@
 
 ## Features
 
-- JWT authentication (register, login, logout) with bcrypt password hashing
+- JWT authentication (register, login, logout) with bcrypt password hashing, plus Google sign-in when `GOOGLE_CLIENT_ID` is set
 - Item listings: full CRUD (create, edit, delete in the UI), categories, condition, optional photo upload or image URL, owner `isListed` toggle, derived availability status
 - Search, filter, and pagination on public listings
 - Borrow workflow as an explicit loan state machine with `statusHistory` audit trail
@@ -149,7 +149,7 @@ npm run install:all
 
 If your npm version skips dependency install scripts, Vite and the in-memory test database will not be ready until those scripts run. From `client/` run `node node_modules/esbuild/install.js`. From `server/` run `node node_modules/mongodb-memory-server/postinstall.js`.
 
-2. Configure the API. Copy the example env file and set a long random `JWT_SECRET`. Set `MONGODB_URI` only when you are using a real MongoDB replica set.
+2. Configure the API. Copy the example env file and set a long random `JWT_SECRET`. Set `MONGODB_URI` only when you are using a real MongoDB replica set. To enable Google sign-in, create a Google OAuth web client, add `http://localhost:5173` as an authorized JavaScript origin, and set `GOOGLE_CLIENT_ID` in `server/.env`.
 
 ```bash
 cp server/.env.example server/.env
@@ -302,7 +302,7 @@ Images live in [`Screenshots/`](Screenshots/). Capture notes and the demo script
 - **Replica set required** for loan transitions that use transactions (see above).
 - Image upload stores files on the API host (`server/uploads/`) — development only; production needs object storage (e.g. S3).
 - Notifications (email/push) for approve/reject are not implemented.
-- In-person handoff is trust-based; no deposit or payment integration.
+- Live card charging needs Stripe keys. Local development uses a test-card adapter until those keys exist.
 - Text search requires MongoDB text indexes (created via Mongoose on `Item`).
 - `logout` is stateless JWT—true revocation would need a token blocklist.
 - Deleting an item with only terminal loan history leaves historical `Loan` documents pointing at a removed item.

@@ -1,4 +1,5 @@
 import * as loanService from '../services/loanService.js';
+import * as loanOpsService from '../services/loanOpsService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export async function create(req, res) {
@@ -6,6 +7,7 @@ export async function create(req, res) {
     req.user._id,
     req.body.itemId,
     req.body.message,
+    req.organization?._id,
   );
   sendSuccess(res, loan, 201);
 }
@@ -52,4 +54,33 @@ export async function borrowed(req, res) {
 export async function returned(req, res) {
   const loan = await loanService.markReturned(req.params.id, req.user._id);
   sendSuccess(res, loan);
+}
+
+export async function history(req, res) {
+  const events = await loanOpsService.getLoanHistory(req.params.id, req.user._id);
+  sendSuccess(res, events);
+}
+
+export async function requestExtension(req, res) {
+  const loan = await loanOpsService.requestExtension(
+    req.params.id,
+    req.user._id,
+    req.body.dueDate,
+  );
+  sendSuccess(res, loan);
+}
+
+export async function approveExtension(req, res) {
+  const loan = await loanOpsService.decideExtension(req.params.id, req.user._id, true);
+  sendSuccess(res, loan);
+}
+
+export async function rejectExtension(req, res) {
+  const loan = await loanOpsService.decideExtension(req.params.id, req.user._id, false);
+  sendSuccess(res, loan);
+}
+
+export async function openDispute(req, res) {
+  const dispute = await loanOpsService.openDispute(req.params.id, req.user._id, req.body.reason);
+  sendSuccess(res, dispute, 201);
 }

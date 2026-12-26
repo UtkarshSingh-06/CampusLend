@@ -93,6 +93,17 @@ export default function LoansPage() {
                 <p className="muted">
                   Borrower: {loan.borrower.name} · Owner: {loan.owner.name}
                 </p>
+                {loan.pickupDeadline ? (
+                  <p className="muted">Pickup by {new Date(loan.pickupDeadline).toLocaleString()}</p>
+                ) : null}
+                {loan.dueDate ? (
+                  <p className="muted">Due {new Date(loan.dueDate).toLocaleString()}</p>
+                ) : null}
+                {loan.amountDueCents ? (
+                  <p className="muted">
+                    Payment: {(loan.amountDueCents / 100).toFixed(2)} USD · {loan.paymentStatus}
+                  </p>
+                ) : null}
                 <div className="loan-actions">
                   {isOwner && loan.status === 'requested' ? (
                     <>
@@ -112,10 +123,29 @@ export default function LoansPage() {
                       </button>
                     </>
                   ) : null}
+                  {isBorrower && loan.status === 'approved' && loan.paymentStatus === 'unpaid' ? (
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={async () => {
+                        try {
+                          const { data } = await api.post(`/payments/loans/${loan._id}/checkout`);
+                          window.location.assign(
+                            data.data.checkoutUrl || `/payments/${data.data._id}`,
+                          );
+                        } catch (err) {
+                          toast.error(getErrorMessage(err));
+                        }
+                      }}
+                    >
+                      Pay deposit
+                    </button>
+                  ) : null}
                   {isOwner && loan.status === 'approved' ? (
                     <button
                       type="button"
                       className="btn small"
+                      disabled={loan.paymentStatus === 'unpaid'}
                       onClick={() => act(loan._id, 'borrowed', 'Marked as borrowed.')}
                     >
                       Mark as borrowed
@@ -146,6 +176,56 @@ export default function LoansPage() {
                       onClick={() => setReviewLoanId(loan._id)}
                     >
                       Leave review
+                    </button>
+                  ) : null}
+                  {isBorrower && loan.status === 'borrowed' ? (
+                    <button
+                      type="button"
+                      className="btn alt small"
+                      onClick={() => {
+                        const dueDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+                        api
+                          .post(`/loans/${loan._id}/extension`, { dueDate })
+                          .then(() => {
+                            toast.success('Extension requested.');
+                            return load();
+                          })
+                          .catch((err) => toast.error(getErrorMessage(err)));
+                      }}
+                    >
+                      Request extension
+                    </button>
+                  ) : null}
+                  {isOwner && loan.extensionStatus === 'requested' ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => act(loan._id, 'extension/approve', 'Extension approved.')}
+                      >
+                        Approve extension
+                      </button>
+                      <button
+                        type="button"
+                        className="btn alt small"
+                        onClick={() => act(loan._id, 'extension/reject', 'Extension rejected.')}
+                      >
+                        Reject extension
+                      </button>
+                    </>
+                  ) : null}
+                  {['approved', 'borrowed', 'returned'].includes(loan.status) ? (
+                    <button
+                      type="button"
+                      className="btn alt small"
+                      onClick={() => {
+                        api
+                          .post(`/loans/${loan._id}/disputes`, { reason: 'Issue reported from loan page' })
+                          .then(() => toast.success('Dispute opened.'))
+                          .catch((err) => toast.error(getErrorMessage(err)));
+                      }}
+                    >
+                      Open dispute
                     </button>
                   ) : null}
                 </div>

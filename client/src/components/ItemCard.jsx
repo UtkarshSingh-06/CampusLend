@@ -18,6 +18,7 @@ export default function ItemCard({ item }) {
         <h3>{item.title}</h3>
         <small>
           {item.category} · {item.condition}
+          {item.depositAmount ? ` · $${Number(item.depositAmount).toFixed(2)} deposit` : ''}
         </small>
         {item.description ? (
           <p className="item-tile-excerpt muted">{item.description}</p>

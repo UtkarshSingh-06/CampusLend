@@ -13,6 +13,14 @@ const statusHistorySchema = new mongoose.Schema(
 const loanSchema = new mongoose.Schema(
   {
     item: { type: mongoose.Schema.Types.ObjectId, ref: 'Item', required: true },
+    organization: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', index: true },
+    pickupDeadline: { type: Date },
+    extensionStatus: {
+      type: String,
+      enum: ['none', 'requested', 'approved', 'rejected'],
+      default: 'none',
+    },
+    extensionRequestedDueDate: { type: Date },
     borrower: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     status: {
@@ -30,6 +38,16 @@ const loanSchema = new mongoose.Schema(
     dueDate: { type: Date },
     returnedAt: { type: Date },
     cancelledAt: { type: Date },
+    overdueNotifiedAt: { type: Date },
+    dueSoonNotifiedAt: { type: Date },
+    depositCents: { type: Number, default: 0 },
+    rentalFeeCents: { type: Number, default: 0 },
+    amountDueCents: { type: Number, default: 0 },
+    paymentStatus: {
+      type: String,
+      enum: ['not_required', 'unpaid', 'paid', 'refunded', 'partially_refunded'],
+      default: 'not_required',
+    },
   },
   { timestamps: true },
 );

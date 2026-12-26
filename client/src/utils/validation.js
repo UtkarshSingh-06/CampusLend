@@ -7,6 +7,16 @@ export function validateEmail(value) {
 export function validatePassword(value) {
   if (!value) return 'Enter your password.';
   if (value.length < 8) return 'Password must be at least 8 characters.';
+  if (value.length > 72) return 'Password must be 72 characters or fewer.';
+  if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
+    return 'Password must include a letter and a number.';
+  }
+  return '';
+}
+
+export function validateLoginPassword(value) {
+  if (!value) return 'Enter your password.';
+  if (value.length > 72) return 'Password must be 72 characters or fewer.';
   return '';
 }
 

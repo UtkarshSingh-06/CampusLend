@@ -12,6 +12,18 @@ describe('Auth', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.token).toBeDefined();
     expect(res.body.data.user.email).toBe('auth@test.com');
+    expect(res.body.data.user.emailVerified).toBe(false);
+    expect(res.body.data.user.role).toBe('student');
+    expect(res.body.data.user.emailVerificationTokenHash).toBeUndefined();
+  });
+
+  it('rejects passwords without a letter and number', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Weak',
+      email: 'weak-policy@test.com',
+      password: 'password',
+    });
+    expect(res.status).toBe(422);
   });
 
   it('rejects duplicate email', async () => {
@@ -70,5 +82,30 @@ describe('Auth', () => {
     const res = await agent.get('/api/auth/me').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.data.user.email).toBe('me@test.com');
+  });
+
+  it('rejects passwords longer than 72 characters', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Long',
+      email: 'long-pw@test.com',
+      password: 'a'.repeat(73),
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it('maps concurrent duplicate registration to 409', async () => {
+    const payload = {
+      name: 'Race',
+      email: 'race-auth@test.com',
+      password: 'password123',
+    };
+    const [a, b] = await Promise.all([
+      request(app).post('/api/auth/register').send(payload),
+      request(app).post('/api/auth/register').send({ ...payload, name: 'Race Two' }),
+    ]);
+    const statuses = [a.status, b.status].sort();
+    expect(statuses).toEqual([201, 409]);
+    expect([a.body.message, b.body.message].some((m) => /already registered/i.test(m))).toBe(true);
+    expect(JSON.stringify([a.body, b.body])).not.toMatch(/E11000/);
   });
 });

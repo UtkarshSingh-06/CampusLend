@@ -5,10 +5,14 @@ export function notFoundHandler(req, res, next) {
 }
 
 export function errorHandler(err, req, res, _next) {
+  if (err?.code === 11000) {
+    err = new AppError('Duplicate value', 409);
+  }
   const status = err.statusCode || 500;
+  const exposeMessage = status < 500 || process.env.NODE_ENV !== 'production';
   const body = {
     success: false,
-    message: err.message || 'Internal server error',
+    message: exposeMessage ? err.message || 'Internal server error' : 'Internal server error',
   };
   if (err.code) body.code = err.code;
   if (process.env.NODE_ENV !== 'production' && status === 500) {

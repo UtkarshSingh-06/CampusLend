@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerified } from '../middleware/auth.js';
 import { itemImageUpload } from '../middleware/upload.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as uploadController from '../controllers/uploadController.js';
@@ -10,6 +10,7 @@ const router = Router();
 router.post(
   '/',
   requireAuth,
+  requireVerified,
   (req, res, next) => {
     itemImageUpload(req, res, (err) => {
       if (err) {

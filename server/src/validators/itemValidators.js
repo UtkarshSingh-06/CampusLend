@@ -18,6 +18,9 @@ export const createItemRules = [
   body('category').isIn(ITEM_CATEGORIES),
   body('condition').isIn(ITEM_CONDITIONS),
   optionalImageUrl,
+  body('imageUrls').optional().isArray({ max: 6 }),
+  body('depositAmount').optional().isFloat({ min: 0, max: 500 }),
+  body('rentalFee').optional().isFloat({ min: 0, max: 500 }),
 ];
 
 /** PATCH: allow empty string to remove a custom photo */
@@ -34,6 +37,8 @@ export const updateItemRules = [
       }
       return true;
     }),
+  body('depositAmount').optional().isFloat({ min: 0, max: 500 }),
+  body('rentalFee').optional().isFloat({ min: 0, max: 500 }),
 ];
 
 export const listItemsRules = [
@@ -42,4 +47,6 @@ export const listItemsRules = [
   query('category').optional().isIn(ITEM_CATEGORIES),
   query('condition').optional().isIn(ITEM_CONDITIONS),
   query('availableOnly').optional().isIn(['true', 'false']),
+  query('sort').optional().isIn(['newest', 'oldest']),
+  query('q').optional().isString().isLength({ max: 120 }),
 ];

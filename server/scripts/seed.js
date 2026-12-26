@@ -6,7 +6,12 @@ import { User } from '../src/models/User.js';
 import { Item } from '../src/models/Item.js';
 import { Loan } from '../src/models/Loan.js';
 import { Review } from '../src/models/Review.js';
+import { Membership } from '../src/models/Membership.js';
+import { Organization } from '../src/models/Organization.js';
+import { RefreshToken } from '../src/models/RefreshToken.js';
+import { Notification } from '../src/models/Notification.js';
 import { isPlaceholderImageUrl } from '../src/utils/itemImage.js';
+import { ensureDefaultOrganization, ensureMembership } from '../src/services/tenantService.js';
 
 /** Remove stale random placeholder URLs from existing rows (e.g. old seed data). */
 export async function purgePlaceholderImages() {
@@ -27,18 +32,63 @@ export async function seedDatabase() {
     Item.deleteMany({}),
     Loan.deleteMany({}),
     Review.deleteMany({}),
+    Membership.deleteMany({}),
+    Organization.deleteMany({}),
+    RefreshToken.deleteMany({}),
+    Notification.deleteMany({}),
   ]);
 
+  const org = await ensureDefaultOrganization();
+
   const [alice, bob, carol, dave] = await User.create([
-    { name: 'Alice Lender', email: 'alice@campus.test', password: 'password123' },
-    { name: 'Bob Borrower', email: 'bob@campus.test', password: 'password123' },
-    { name: 'Carol Neighbor', email: 'carol@campus.test', password: 'password123' },
-    { name: 'Dave Student', email: 'dave@campus.test', password: 'password123' },
+    {
+      name: 'Alice Lender',
+      email: 'alice@campus.test',
+      password: 'password123',
+      emailVerified: true,
+      role: 'student',
+    },
+    {
+      name: 'Bob Borrower',
+      email: 'bob@campus.test',
+      password: 'password123',
+      emailVerified: true,
+      role: 'student',
+    },
+    {
+      name: 'Carol Neighbor',
+      email: 'carol@campus.test',
+      password: 'password123',
+      emailVerified: true,
+      role: 'student',
+    },
+    {
+      name: 'Dave Student',
+      email: 'dave@campus.test',
+      password: 'password123',
+      emailVerified: true,
+      role: 'student',
+    },
   ]);
+
+  const admin = await User.create({
+    name: 'Campus Admin',
+    email: 'admin@campus.test',
+    password: 'password123',
+    emailVerified: true,
+    role: 'institution_admin',
+  });
+
+  for (const user of [alice, bob, carol, dave, admin]) {
+    const membership = await ensureMembership(user._id, org._id, user.role);
+    membership.verificationStatus = 'verified';
+    await membership.save();
+  }
 
   const items = await Item.create([
     {
       owner: alice._id,
+      organization: org._id,
       title: 'Calculus Early Transcendentals',
       description: `James Stewart, 8th edition hardcover. Covers single- and multivariable calculus with practice problems at the end of each chapter.
 
@@ -222,6 +272,8 @@ Pickup near the main library steps. Ideal for interview prep or co-op semester â
     {
       owner: bob._id,
       title: 'Ring Light 10"',
+      depositCents: 1500,
+      rentalFeeCents: 300,
       description: `10â€³ LED ring light on a desktop stand with three color temps (warm, neutral, cool) and ten brightness steps.
 
 USB-powered from a laptop or wall adapter (both cables included). Even, shadow-soft lighting for Zoom interviews, streaming, and headshot practice.
@@ -337,6 +389,9 @@ Paperback with reinforced spine tape. Great for exam review or if you're waitlis
     },
   ]);
 
+  await Item.updateMany({}, { $set: { organization: org._id } });
+  await Loan.updateMany({}, { $set: { organization: org._id } });
+
   await Review.create([
     {
       loan: loanReturned._id,
@@ -353,10 +408,12 @@ Paperback with reinforced spine tape. Great for exam review or if you're waitlis
       comment: 'Returned on time.',
     },
   ]);
+  await Review.updateMany({}, { $set: { organization: org._id } });
 
   console.log('Seed complete.');
   console.log('Users (password: password123):');
   console.log('  alice@campus.test, bob@campus.test, carol@campus.test, dave@campus.test');
+  console.log('  admin@campus.test (institution_admin)');
   console.log('Sample loan ids:', {
     requested: loanRequested._id.toString(),
     approved: loanApproved._id.toString(),

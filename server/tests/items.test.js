@@ -133,6 +133,62 @@ describe('Items CRUD', () => {
     expect(res.status).toBe(422);
   });
 
+  it('ignores client-supplied owner and availability fields on create', async () => {
+    const res = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        ...sampleItem,
+        owner: '507f1f77bcf86cd799439011',
+        isListed: false,
+        isAvailable: false,
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.data.isListed).toBe(true);
+    expect(res.body.data.isAvailable).toBe(true);
+    expect(res.body.data.owner.email).toBeUndefined();
+    expect(res.body.data.owner.name).toBe('Owner');
+  });
+
+  it('omits owner email from public item payloads', async () => {
+    const create = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send(sampleItem);
+    const id = create.body.data._id;
+
+    const detail = await request(app).get(`/api/items/${id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.owner.email).toBeUndefined();
+    expect(detail.body.data.owner.name).toBe('Owner');
+
+    const list = await request(app).get('/api/items');
+    expect(list.body.data[0].owner.email).toBeUndefined();
+  });
+
+  it('hides unlisted items from strangers and anonymous users', async () => {
+    const create = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send(sampleItem);
+    const id = create.body.data._id;
+    await request(app)
+      .patch(`/api/items/${id}/listed`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ isListed: false });
+
+    expect((await request(app).get(`/api/items/${id}`)).status).toBe(404);
+    expect(
+      (await request(app).get(`/api/items/${id}`).set('Authorization', `Bearer ${otherToken}`)).status,
+    ).toBe(404);
+
+    const ownerView = await request(app)
+      .get(`/api/items/${id}`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    expect(ownerView.status).toBe(200);
+    expect(ownerView.body.data.isListed).toBe(false);
+  });
+
   it('owner can toggle isListed without loan overwriting', async () => {
     const create = await request(app)
       .post('/api/items')

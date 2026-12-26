@@ -20,6 +20,17 @@ export const ITEM_CATEGORIES = [
 
 export const ITEM_CONDITIONS = ['new', 'good', 'fair', 'worn'];
 
+export const USER_ROLES = [
+  'student',
+  'moderator',
+  'institution_admin',
+  'platform_admin',
+];
+
+export const ACCOUNT_STATUSES = ['active', 'suspended', 'deactivated'];
+
+export const DEFAULT_PICKUP_DEADLINE_DAYS = 3;
+
 /** Valid transitions: from -> Set of to states */
 export const LOAN_TRANSITIONS = {
   requested: new Set(['approved', 'rejected', 'cancelled']),

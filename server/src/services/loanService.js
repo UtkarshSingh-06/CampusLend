@@ -15,12 +15,26 @@ import {
 } from './loanTransitionService.js';
 import { ACTIVE_LOAN_STATUSES } from '../config/constants.js';
 import { runInTransaction } from '../utils/runInTransaction.js';
+import { idsEqual } from '../authz/policies.js';
 
-export async function createLoanRequest(borrowerId, itemId, message) {
+const LOAN_PARTY_POPULATE = [
+  { path: 'item' },
+  { path: 'borrower', select: 'name' },
+  { path: 'owner', select: 'name' },
+];
+
+export async function createLoanRequest(borrowerId, itemId, message, organizationId = null) {
   const loan = await runInTransaction(async (session) => {
     const item = await Item.findById(itemId).session(session);
     if (!item) throw notFound('Item not found');
-    if (item.owner.toString() === borrowerId.toString()) {
+    if (
+      organizationId &&
+      item.organization &&
+      item.organization.toString() !== organizationId.toString()
+    ) {
+      throw notFound('Item not found');
+    }
+    if (idsEqual(item.owner, borrowerId)) {
       throw forbidden('You cannot request your own item');
     }
     if (!item.isListed) {
@@ -44,6 +58,7 @@ export async function createLoanRequest(borrowerId, itemId, message) {
       item: itemId,
       borrower: borrowerId,
       owner: item.owner,
+      organization: item.organization,
       status: 'requested',
       message,
       requestedAt: now,
@@ -67,17 +82,13 @@ export async function createLoanRequest(borrowerId, itemId, message) {
     return doc;
   });
 
-  return loan.populate(['item', 'borrower', 'owner']);
+  return loan.populate(LOAN_PARTY_POPULATE);
 }
 
 export async function getLoanById(loanId, userId) {
-  const loan = await Loan.findById(loanId).populate(['item', 'borrower', 'owner']);
+  const loan = await Loan.findById(loanId).populate(LOAN_PARTY_POPULATE);
   if (!loan) throw notFound('Loan not found');
-  const uid = userId.toString();
-  if (
-    loan.borrower._id.toString() !== uid &&
-    loan.owner._id.toString() !== uid
-  ) {
+  if (!idsEqual(loan.borrower, userId) && !idsEqual(loan.owner, userId)) {
     throw forbidden('Not allowed to view this loan');
   }
   return loan;
@@ -98,8 +109,8 @@ export async function listLoansForUser(userId, role = 'all', page = 1, limit = 2
       .skip(skip)
       .limit(limit)
       .populate('item')
-      .populate('borrower', 'name email')
-      .populate('owner', 'name email'),
+      .populate('borrower', 'name')
+      .populate('owner', 'name'),
     Loan.countDocuments(filter),
   ]);
 
