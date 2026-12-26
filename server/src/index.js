@@ -13,6 +13,10 @@ async function start() {
     logger.error('JWT_SECRET is required');
     process.exit(1);
   }
+  if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+    logger.error('MONGODB_URI is required in production');
+    process.exit(1);
+  }
   await connectDB(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/campuslend');
   const app = createApp();
   const server = app.listen(PORT, () => {

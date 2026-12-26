@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -22,8 +25,12 @@ import paymentRoutes from './routes/paymentRoutes.js';
 import { paymentGatewayStatus } from './services/paymentGateway.js';
 import { handleStripeWebhook } from './services/paymentService.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
+
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   ensureUploadDir();
   app.use(requestId);
@@ -102,6 +109,14 @@ export function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/payments', paymentRoutes);
   app.use('/api', featureRoutes);
+
+  if (process.env.NODE_ENV === 'production' && fs.existsSync(CLIENT_DIST)) {
+    app.use(express.static(CLIENT_DIST));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+      res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use((err, req, res, next) => {
