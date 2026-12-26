@@ -34,9 +34,22 @@ export function createApp() {
 
   ensureUploadDir();
   app.use(requestId);
+  const cspDirectives = helmet.contentSecurityPolicy.getDefaultDirectives();
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      // Google Identity Services opens a popup and needs this policy.
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+      contentSecurityPolicy: {
+        directives: {
+          ...cspDirectives,
+          'script-src': ["'self'", 'https://accounts.google.com'],
+          'frame-src': ["'self'", 'https://accounts.google.com'],
+          'connect-src': ["'self'", 'https://accounts.google.com'],
+          'img-src': ["'self'", 'data:', 'https:'],
+          'style-src': ["'self'", 'https:', "'unsafe-inline'"],
+        },
+      },
     }),
   );
   app.use(

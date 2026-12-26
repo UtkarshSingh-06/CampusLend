@@ -1,4 +1,6 @@
+import request from 'supertest';
 import { errorHandler } from '../src/middleware/errorHandler.js';
+import { app } from './helpers.js';
 
 function mockRes() {
   return {
@@ -29,5 +31,13 @@ describe('errorHandler', () => {
     expect(res.statusCode).toBe(500);
     expect(res.body.message).toBe('Internal server error');
     expect(res.body.stack).toBeUndefined();
+  });
+});
+
+describe('security headers', () => {
+  it('allows Google Identity Services and popup sign-in', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.headers['cross-origin-opener-policy']).toBe('same-origin-allow-popups');
+    expect(res.headers['content-security-policy']).toContain('https://accounts.google.com');
   });
 });

@@ -199,7 +199,7 @@ This repo can run as one Render web service. Render builds the React app, then t
 
 1. Create a MongoDB Atlas replica-set cluster and copy its connection string.
 2. In Render, create a Blueprint from this repository, or a Web Service with:
-   - Build: `npm run install:all && npm run build`
+   - Build: `npm install --prefix server && npm install --include=dev --prefix client && npm run build`
    - Start: `npm start`
 3. Set `MONGODB_URI`, `GOOGLE_CLIENT_ID`, and `CLIENT_URL` to the Render site URL.
 4. Add that same Render URL to the Google OAuth authorized JavaScript origins.
