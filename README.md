@@ -193,19 +193,6 @@ Open **http://localhost:5173**. The Vite dev server proxies `/api` and `/uploads
 
 From the repo root, after `npm install`: `npm run dev` starts the API and the client together. Use `npm run dev:memory` inside `server/` when you do not have a MongoDB replica set.
 
-## Render deploy
-
-This repo can run as one Render web service. Render builds the React app, then the API serves both `/api` and the frontend.
-
-1. Create a MongoDB Atlas replica-set cluster and copy its connection string.
-2. In Render, create a Blueprint from this repository, or a Web Service with:
-   - Build: `npm install --prefix server && npm install --include=dev --prefix client && npm run build`
-   - Start: `npm start`
-3. Set `MONGODB_URI`, `GOOGLE_CLIENT_ID`, and `CLIENT_URL` to the Render site URL.
-4. Add that same Render URL to the Google OAuth authorized JavaScript origins.
-
-Password signup still needs a real email provider. Google sign-in works without one because Google already verifies the email.
-
 ## Tests
 
 ```bash
